@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>N3 Dojo 🇯🇵🦘</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kurenaido&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #E8340A;
+    --secondary: #FFD700;
+    --accent: #1A7F4B;
+    --surface: #FFF8F0;
+    --card: #FFFFFF;
+    --text: #1a1a2e;
+    --muted: #666;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; background: var(--surface); color: var(--text); padding: 1rem; }
+
+  #game-shell {
+    max-width: 600px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 100vh;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--primary);
+    color: #fff;
+    border-radius: var(--radius);
+    padding: 10px 16px;
+  }
+  .header-title { font-size: 18px; font-weight: 900; }
+  .header-sub { font-size: 11px; opacity: 0.85; }
+
+  .progress-bar-bg { background: #ffe0cc; border-radius: 99px; height: 10px; overflow: hidden; }
+  .progress-bar-fill { background: linear-gradient(90deg, var(--primary), var(--secondary)); height: 100%; border-radius: 99px; transition: width 0.4s ease; }
+  .progress-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .stats-row { display: flex; gap: 8px; }
+  .stat-card { flex: 1; background: var(--card); border-radius: 10px; padding: 8px 12px; text-align: center; border: 1.5px solid #f0e0d0; }
+  .stat-val { font-size: 20px; font-weight: 900; color: var(--primary); }
+  .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  .mode-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .mode-btn { flex: 1; min-width: 120px; padding: 9px 8px; border: 2px solid #ddd; border-radius: 10px; background: var(--card); font-family: 'Nunito', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--muted); transition: all 0.2s; text-align: center; }
+  .mode-btn.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+  .mode-btn:hover:not(.active) { border-color: var(--primary); color: var(--primary); }
+
+  .q-card { background: var(--card); border-radius: var(--radius); padding: 24px 20px; border: 2px solid #f0d8c8; text-align: center; min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .q-kanji { font-family: 'Zen Kurenaido', serif; font-size: 64px; line-height: 1; color: var(--text); }
+  .q-kana { font-size: 20px; color: var(--muted); font-family: 'Zen Kurenaido', serif; }
+  .q-romaji { font-size: 13px; color: #aaa; }
+  .q-label { font-size: 11px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+  .q-sentence { font-size: 18px; font-family: 'Zen Kurenaido', serif; line-height: 1.6; color: var(--text); }
+  .q-blank { color: var(--primary); font-weight: 900; border-bottom: 3px solid var(--primary); padding: 0 4px; min-width: 60px; display: inline-block; }
+  .q-context { font-size: 13px; color: var(--muted); font-style: italic; }
+
+  .answers-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ans-btn { padding: 12px 8px; border: 2px solid #e0d0c0; border-radius: 10px; background: var(--card); font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; color: var(--text); transition: all 0.2s; text-align: center; line-height: 1.3; }
+  .ans-btn .ans-jp { font-family: 'Zen Kurenaido', serif; font-size: 18px; display: block; }
+  .ans-btn .ans-en { font-size: 11px; color: var(--muted); font-weight: 400; display: block; }
+  .ans-btn:hover:not(:disabled) { border-color: var(--primary); background: #fff3ec; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(232,52,10,0.15); }
+  .ans-btn.correct { background: #e8f7ee; border-color: var(--accent); color: var(--accent); }
+  .ans-btn.wrong { background: #fde8e4; border-color: #d44; color: #d44; }
+  .ans-btn:disabled { cursor: not-allowed; }
+
+  .feedback { border-radius: 10px; padding: 12px 16px; font-size: 14px; font-weight: 700; text-align: center; display: none; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #e8f7ee; color: var(--accent); border: 1.5px solid #a0ddb4; }
+  .feedback.fail { background: #fde8e4; color: #c0392b; border: 1.5px solid #f5a49b; }
+
+  .next-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 900; cursor: pointer; display: none; transition: all 0.2s; }
+  .next-btn.show { display: block; }
+  .next-btn:hover { background: #c02d08; transform: translateY(-1px); }
+
+  .streak-badge { display: inline-flex; align-items: center; gap: 4px; background: var(--secondary); color: #7a5500; font-size: 13px; font-weight: 900; padding: 4px 12px; border-radius: 99px; }
+
+  .results-screen { text-align: center; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .results-emoji { font-size: 64px; }
+  .results-title { font-size: 26px; font-weight: 900; }
+  .results-sub { font-size: 15px; color: var(--muted); }
+  .results-score { font-size: 48px; font-weight: 900; color: var(--primary); }
+  .restart-btn { padding: 14px 36px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 900; cursor: pointer; transition: all 0.2s; }
+  .restart-btn:hover { background: #c02d08; }
+
+  @media (prefers-color-scheme: dark) {
+    :root { --surface: #1a1410; --card: #28201a; --text: #f5ece4; --muted: #998880; }
+    .stat-card, .ans-btn, .mode-btn { border-color: #3a2e26; }
+    .q-card { border-color: #3a2e26; }
+    .progress-bar-bg { background: #3a2e26; }
+  }
+</style>
+</head>
+<body>
+<div id="game-shell">
+  <div class="header">
+    <div>
+      <div class="header-title">N3 Dojo 🇯🇵🦘</div>
+      <div class="header-sub">G'day! Level up your Japanese, mate!</div>
+    </div>
+    <div id="streak-display" class="streak-badge">🔥 0 streak</div>
+  </div>
+
+  <div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="progress-label">
+      <span id="progress-label-left">Question 0 / 8</span>
+      <span id="progress-label-right">0 pts</span>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-val" id="stat-correct">0</div><div class="stat-label">Correct</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-streak">0</div><div class="stat-label">Best Streak</div></div>
+    <div class="stat-card"><div class="stat-val" id="stat-pts">0</div><div class="stat-label">Points</div></div>
+  </div>
+
+  <div class="mode-tabs">
+    <button class="mode-btn active" onclick="setMode('vocab')">📖 Vocab</button>
+    <button class="mode-btn" onclick="setMode('grammar')">✏️ Grammar</button>
+    <button class="mode-btn" onclick="setMode('listening')">👂 Reading</button>
+  </div>
+
+  <div class="q-card" id="q-card"></div>
+  <div class="answers-grid" id="answers-grid"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next question →</button>
+  <div class="results-screen" id="results-screen" style="display:none"></div>
+</div>
+
+<script>
+const QUESTIONS = {
+  vocab: [
+    { type:'vocab', kanji:'始める', kana:'はじめる', romaji:'hajimeru', label:'Verb', context:'What does this mean?', correct:'to begin / start', options:['to begin / start','to finish / end','to continue / keep going','to remember / recall'], aussie:"Ripper! Like kicking off a barbie!" },
+    { type:'vocab', kanji:'集める', kana:'あつめる', romaji:'atsumeru', label:'Verb', context:'What does this mean?', correct:'to collect / gather', options:['to spread / scatter','to collect / gather','to throw away','to sort out'], aussie:"Like collecting stubbies at the servo!" },
+    { type:'vocab', kanji:'便利', kana:'べんり', romaji:'benri', label:'な-adjective', context:'What does this mean?', correct:'convenient / handy', options:['inconvenient','convenient / handy','expensive','complicated'], aussie:"Dead easy, mate!" },
+    { type:'vocab', kanji:'経験', kana:'けいけん', romaji:'keiken', label:'Noun', context:'What does this mean?', correct:'experience', options:['experiment','memory','dream','experience'], aussie:"Like your footy experience, but in Japanese!" },
+    { type:'vocab', kanji:'笑う', kana:'わらう', romaji:'warau', label:'Verb', context:'What does this mean?', correct:'to laugh / smile', options:['to cry','to shout','to laugh / smile','to whisper'], aussie:"Have a good laugh, ya larrikin!" },
+    { type:'vocab', kanji:'危険', kana:'きけん', romaji:'kiken', label:'な-adjective', context:'What does this mean?', correct:'dangerous / risky', options:['safe','boring','dangerous / risky','exciting'], aussie:"Like jumping in a croc pool!" },
+    { type:'vocab', kanji:'道', kana:'みち', romaji:'michi', label:'Noun', context:'What does this mean?', correct:'road / path / way', options:['mountain','road / path / way','river','building'], aussie:"The outback track to the next servo!" },
+    { type:'vocab', kanji:'確認', kana:'かくにん', romaji:'kakunin', label:'Noun / Verb', context:'What does this mean?', correct:'confirmation / to check', options:['reservation','appointment','confirmation / to check','application'], aussie:"Double-checking like a true Aussie!" },
+  ],
+  grammar: [
+    { type:'grammar', sentence:'もっと練習すれば、もっと上手に______。', blank:'なれます', label:'Grammar: ～ば〜', context:'If you practise more, you can become better.', correct:'なれます (can become)', options:['なれます (can become)','なります (will become)','なりました (became)','なっています (is becoming)'], aussie:"Put in the hard yakka and you'll get there!" },
+    { type:'grammar', sentence:'彼女は日本語だけ______、英語も話せます。', blank:'でなく', label:'Grammar: ～だけでなく', context:'She can speak not only Japanese, but also English.', correct:'でなく (not only)', options:['でなく (not only)','じゃなく (is not)','だから (because)','なのに (even though)'], aussie:"She's a gun — speaks more languages than a Bondi tourist!" },
+    { type:'grammar', sentence:'雨が降りそう______、傘を持っていきます。', blank:'なので', label:'Grammar: ～そうなので', context:"It looks like rain, so I'll bring an umbrella.", correct:'なので (so / because)', options:['なので (so / because)','のに (even though)','から (because)','けど (but)'], aussie:"Smells like rain — classic Melbourne weather, mate!" },
+    { type:'grammar', sentence:'この映画はもう______ことがあります。', blank:'見た', label:'Grammar: 〜たことがある', context:'I have already seen this movie.', correct:'見た (seen — past)', options:['見た (seen — past)','見る (see — present)','見て (and then see)','見ている (is watching)'], aussie:"Already binge-watched it like Netflix on a rainy Sunday!" },
+    { type:'grammar', sentence:'彼は来ない______思います。', blank:'と', label:'Grammar: 〜と思う', context:'I think he will not come.', correct:'と (quotation particle)', options:['と (quotation particle)','が (subject marker)','は (topic marker)','に (direction / purpose)'], aussie:"Reckon he won't rock up — classic no-show!" },
+    { type:'grammar', sentence:'田中さんに______、このレストランはおいしいそうです。', blank:'よると', label:'Grammar: 〜によると', context:'According to Tanaka-san, this restaurant is delicious.', correct:'よると (according to)', options:['よると (according to)','ために (in order to)','ついて (about)','として (as)'], aussie:"Word on the street from your mate Tanaka!" },
+    { type:'grammar', sentence:'毎日練習______うまくなります。', blank:'すれば', label:'Grammar: ～ば (conditional)', context:'If you practise every day, you will improve.', correct:'すれば (if you do)', options:['すれば (if you do)','しても (even if you do)','するから (because you do)','するのに (even though)'], aussie:"No pain, no gain — Aussie training motto!" },
+    { type:'grammar', sentence:'試験に合格______ために、毎日勉強しています。', blank:'する', label:'Grammar: 〜ために', context:'I study every day in order to pass the exam.', correct:'する (to do — dictionary form)', options:['する (to do — dictionary form)','した (did — past)','して (and then)','している (is doing)'], aussie:"Cramming harder than a Year 12 HSC student!" },
+  ],
+  listening: [
+    { type:'reading', sentence:'彼女は仕事が終わると、すぐ家に帰ります。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'As soon as work finishes, she goes straight home.', options:['She goes home after finishing work tomorrow.','As soon as work finishes, she goes straight home.','She works at home every day.','She has already gone home.'], aussie:"Clocks off and bolts — fair enough after a big arvo!" },
+    { type:'reading', sentence:'この店は、週末だけ特別なメニューがあります。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'This shop has a special menu only on weekends.', options:['This shop is only open on weekends.','This shop has a special menu only on weekdays.','This shop has no menu on weekdays.','This shop has a special menu only on weekends.'], aussie:"Ripper weekend feeds — like a Sunday sesh special!" },
+    { type:'reading', sentence:'電車が遅れているため、会議に遅刻しそうです。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'Because the train is delayed, I might be late to the meeting.', options:['The train was on time but I am still late.','Because the train is delayed, I might be late to the meeting.','I missed the train on the way to the meeting.','The meeting has been cancelled.'], aussie:"Story of every Sydneysider's morning commute!" },
+    { type:'reading', sentence:'彼は約束を守らないことで有名です。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'He is known for not keeping his promises.', options:['He is famous for his promises.','He always keeps his promises.','He is known for not keeping his promises.','He forgot his promise this time.'], aussie:"That dodgy mate who always cancels plans. We all know one!" },
+    { type:'reading', sentence:'環境問題を解決するには、一人一人の努力が必要です。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'To solve environmental problems, individual effort from each person is needed.', options:['The government must solve this alone.','Environmental problems are impossible to solve.','To solve environmental problems, individual effort from each person is needed.','Many people are already working on this.'], aussie:"Do your bit — like recycling but for the whole country!" },
+    { type:'reading', sentence:'このレポートは来週の金曜日までに提出してください。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'Please submit this report by next Friday.', options:['Please submit this report next Friday exactly.','This report was submitted last Friday.','Please submit this report by next Friday.','The deadline has been changed to Friday.'], aussie:"Get it in before the arvo knockoff, legend!" },
+    { type:'reading', sentence:'彼女は料理が得意ではないが、掃除は上手です。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'She is not good at cooking, but she is good at cleaning.', options:['She is good at cooking and cleaning.','She is not good at cooking, but she is good at cleaning.','She does not like cooking or cleaning.','She used to be bad at cleaning but improved.'], aussie:"Can't cook but keeps the flat spotless — fair trade!" },
+    { type:'reading', sentence:'子供の頃、毎朝川で魚を釣っていました。', label:'Reading — pick the meaning', context:'Choose the best English translation:', correct:'When I was a child, I used to go fishing in the river every morning.', options:['I plan to go fishing every morning.','When I was a child, I used to go fishing in the river every morning.','My children go fishing every morning.','I went fishing at the river this morning.'], aussie:"Proper old-school arvo at the billabong vibes!" },
+  ]
+};
+
+let mode = 'vocab', questions = [], qi = 0, correct = 0, streak = 0, bestStreak = 0, points = 0, answered = false;
+const TOTAL = 8;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', ['vocab','grammar','listening'][i] === m));
+  startGame();
+}
+
+function startGame() {
+  questions = shuffle(QUESTIONS[mode]).slice(0, TOTAL);
+  qi = 0; correct = 0; streak = 0; bestStreak = 0; points = 0; answered = false;
+  document.getElementById('results-screen').style.display = 'none';
+  document.getElementById('q-card').style.display = '';
+  document.getElementById('answers-grid').style.display = '';
+  updateStats(); renderQuestion();
+}
+
+function updateStats() {
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-streak').textContent = bestStreak;
+  document.getElementById('stat-pts').textContent = points;
+  document.getElementById('progress-fill').style.width = (qi/TOTAL*100)+'%';
+  document.getElementById('progress-label-left').textContent = `Question ${qi} / ${TOTAL}`;
+  document.getElementById('progress-label-right').textContent = `${points} pts`;
+  document.getElementById('streak-display').textContent = `🔥 ${streak} streak`;
+}
+
+function renderQuestion() {
+  if (qi >= TOTAL) { showResults(); return; }
+  const q = questions[qi];
+  answered = false;
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').className = 'next-btn';
+  const qCard = document.getElementById('q-card');
+
+  if (q.type === 'vocab') {
+    qCard.innerHTML = `<div class="q-label">${q.label}</div><div class="q-kanji">${q.kanji}</div><div class="q-kana">${q.kana}</div><div class="q-romaji">${q.romaji}</div><div class="q-context">${q.context}</div>`;
+  } else if (q.type === 'grammar') {
+    const displayed = q.sentence.replace(q.blank, `<span class="q-blank">&nbsp;&nbsp;&nbsp;&nbsp;</span>`);
+    qCard.innerHTML = `<div class="q-label">${q.label}</div><div class="q-sentence">${displayed}</div><div class="q-context">${q.context}</div>`;
+  } else {
+    qCard.innerHTML = `<div class="q-label">${q.label}</div><div class="q-sentence" style="font-size:15px">${q.sentence}</div><div class="q-context">${q.context}</div>`;
+  }
+
+  const grid = document.getElementById('answers-grid');
+  grid.innerHTML = shuffle(q.options).map(o => `<button class="ans-btn" onclick="choose(this,'${o.replace(/'/g,"\\'")}')"><span class="ans-jp">${o}</span></button>`).join('');
+}
+
+function choose(btn, selected) {
+  if (answered) return;
+  answered = true;
+  const q = questions[qi];
+  const isCorrect = selected === q.correct;
+  document.querySelectorAll('.ans-btn').forEach(b => {
+    b.disabled = true;
+    const label = b.querySelector('.ans-jp').textContent;
+    if (label === q.correct) b.classList.add('correct');
+    else if (label === selected && !isCorrect) b.classList.add('wrong');
+  });
+  const fb = document.getElementById('feedback');
+  if (isCorrect) {
+    streak++; correct++; bestStreak = Math.max(bestStreak, streak);
+    const bonus = streak >= 3 ? ` (+streak bonus!)` : '';
+    points += streak >= 3 ? 20 : 10;
+    fb.className = 'feedback ok show';
+    fb.innerHTML = `✅ Ripper! ${q.aussie}${bonus}`;
+  } else {
+    streak = 0;
+    fb.className = 'feedback fail show';
+    fb.innerHTML = `❌ No worries — the answer was: <strong>${q.correct}</strong>`;
+  }
+  qi++; updateStats();
+  document.getElementById('next-btn').className = 'next-btn show';
+}
+
+function nextQuestion() { renderQuestion(); }
+
+function showResults() {
+  document.getElementById('q-card').style.display = 'none';
+  document.getElementById('answers-grid').style.display = 'none';
+  document.getElementById('feedback').className = 'feedback';
+  document.getElementById('next-btn').className = 'next-btn';
+  const pct = Math.round(correct/TOTAL*100);
+  let emoji, verdict;
+  if (pct === 100) { emoji='🏆'; verdict="Bloody legend! Perfect score! You're an N3 champion, mate!"; }
+  else if (pct >= 75) { emoji='🌟'; verdict="Beauty! You're tracking real well for N3. Chuck it on the barbie!"; }
+  else if (pct >= 50) { emoji='💪'; verdict="Good on ya! Keep studying and you'll smash N3, no worries!"; }
+  else { emoji='🦘'; verdict="She'll be right! Every legend starts somewhere. Have another crack!"; }
+  const rs = document.getElementById('results-screen');
+  rs.style.display = 'flex';
+  rs.innerHTML = `<div class="results-emoji">${emoji}</div><div class="results-title">Round finished!</div><div class="results-score">${correct} / ${TOTAL}</div><div class="results-sub">${pct}% correct · ${points} points · Best streak: ${bestStreak}</div><div class="results-sub" style="font-size:13px;max-width:340px;line-height:1.5">${verdict}</div><button class="restart-btn" onclick="startGame()">🔄 Have another crack!</button>`;
+}
+
+startGame();
+</script>
+</body>
+</html>
